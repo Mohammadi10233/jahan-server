@@ -673,10 +673,11 @@ async def ai_ask(request: Request):
     world.touch('ud', c.uid)
     reply = await brain.answer(c.uid, text, hist)
     from .state import msg_view
+    from .state import chat_view
     if reply is None:
-        return ok(ok=True, ai=False, reason='دستیار فعلاً در دسترس نیست', messages=[msg_view(world, um, chat)], version=world.ver, epoch=world.epoch)
+        return ok(ok=True, ai=False, reason='دستیار فعلاً در دسترس نیست', messages=[msg_view(world, um, chat)], chat=chat_view(world, c.uid, chat, c.admin), version=world.ver, epoch=world.epoch)
     am = actions.add_msg(world, cid, AI_ID, reply)
-    return ok(ok=True, ai=True, messages=[msg_view(world, um, chat), msg_view(world, am, chat)], version=world.ver, epoch=world.epoch)
+    return ok(ok=True, ai=True, messages=[msg_view(world, um, chat), msg_view(world, am, chat)], chat=chat_view(world, c.uid, chat, c.admin), version=world.ver, epoch=world.epoch)
 
 
 @app.post('/api/ai/translate')

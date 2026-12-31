@@ -1,0 +1,89 @@
+"""تست زندهٔ سایت واقعی (worldiiii.github.io + سرور Render): ثبت‌نام کاربر موقت، دستیار واقعی، ورود مدیر، پاک‌کردن کاربر موقت."""
+import asyncio, random, sys, json, urllib.request
+
+from playwright.async_api import async_playwright
+
+SITE = 'https://worldiiii.github.io'
+API = 'https://jahan-server.onrender.com'
+PHRASE = 'دنیا دیگر جای زندگی نیست؛'
+OK, BAD = [], []
+
+
+def check(name, cond, info=''):
+    (OK if cond else BAD).append(name)
+    print(('  ✔ ' if cond else '  ✘ ') + name + ('' if cond else f'   ← {info}'))
+
+
+async def main():
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch()
+        ctx = await browser.new_context(viewport={'width': 390, 'height': 800})
+        pg = await ctx.new_page()
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(SITE, wait_until='domcontentloaded', timeout=60000)
+        await pg.wait_for_selector('#auth-form', timeout=30000)
+        num = str(random.randint(10_000_000, 99_999_999))
+        await pg.click('[data-mode="register"]')
+        await pg.fill('[name=name]', 'تست موقت')
+        await pg.fill('[name=num]', num)
+        await pg.fill('[name=pass]', '1234')
+        await pg.click('button[type=submit]')
+        await pg.wait_for_selector('#chat-list', timeout=30000)
+        await pg.wait_for_timeout(1500)
+        check('ثبت‌نام کاربر موقت در سایت زنده', await pg.evaluate("!!DB.chats.find(c => c.id === 'c_un_group')"))
+        check('کانال سازمان ملل در فهرست', await pg.evaluate("!!DB.chats.find(c => c.id === 'c_un_channel')"))
+        check('اعلان خوش‌آمد در حساب جهان چهارم', await pg.evaluate("DB.messages.some(m => m.notif === 'system' && (m.text||'').includes('خوش آمدی'))"))
+        check('بدون خطای جاوااسکریپت در بارگذاری اولیه', not errs, str(errs[:2]))
+        tok = await pg.evaluate("syncToken(SYNC.curNum)")
+        # دستیار واقعی
+        await pg.evaluate("nav.reset([{page:'chat', id: ensurePrivateChat(CUR, 'ai')}])")
+        await pg.wait_for_timeout(600)
+        await pg.fill('#composer-input', 'یک جملهٔ کوتاه: جهان چهارم چیست؟')
+        await pg.click('#send-btn')
+        try:
+            await pg.wait_for_function("DB.messages.some(m => m.chatId === ensurePrivateChat(CUR, 'ai') && m.senderId === 'ai')", timeout=45000)
+        except Exception:
+            pass
+        reply = await pg.evaluate("(() => { const m = DB.messages.filter(x => x.chatId === ensurePrivateChat(CUR, 'ai') && x.senderId === 'ai').pop(); return m ? m.text : '' })()")
+        check('دستیار هوشمند (Agnes واقعی) پاسخ داد', len(reply) > 20, reply[:100])
+        check('پاسخ دستیار در صفحه نمایش داده شد', 'دستیار' not in reply[:0] and len(reply) > 0 and await pg.evaluate("!!document.querySelector('.msg-row.in .text')"))
+        # پیام در گروه سازمان ملل
+        await pg.evaluate("nav.reset([{page:'chat', id:'c_un_group'}])")
+        await pg.wait_for_timeout(800)
+        await pg.fill('#composer-input', 'سلام از تست زنده')
+        await pg.click('#send-btn')
+        await pg.wait_for_timeout(2500)
+        check('پیام در گروه سازمان ملل ارسال شد', await pg.evaluate("DB.messages.some(m => m.chatId === 'c_un_group' && m.senderId === CUR && (m.text||'').includes('تست زنده'))"))
+        await pg.screenshot(path='/tmp/jc_live_1.png')
+        # ورود مدیر
+        adm = await ctx.new_page()
+        await adm.goto(SITE, wait_until='domcontentloaded', timeout=60000)
+        await adm.wait_for_selector('#auth-form', timeout=30000)
+        await adm.fill('[name=num]', '25802580'); await adm.fill('[name=pass]', '08522580'); await adm.click('button[type=submit]')
+        await adm.wait_for_selector('#phrase-form', timeout=20000)
+        await adm.fill('#phrase-input', PHRASE); await adm.click('#phrase-form button[type=submit]')
+        await adm.wait_for_selector('#chat-list', timeout=20000)
+        await adm.wait_for_timeout(2500)
+        check('ورود مدیر با جملهٔ امنیتی', await adm.evaluate("CUR === '25802580' && !document.querySelector('#auth').classList.contains('hidden') === false"))
+        check('داده‌های قبلی سر جاست (≥۲۰ کاربر، ≥۳۰ گفتگو)', await adm.evaluate("DB.users.length >= 20 && DB.chats.length >= 30"), await adm.evaluate("JSON.stringify([DB.users.length, DB.chats.length])"))
+        await adm.evaluate("nav.push({page:'admin', tab:'users'})"); await adm.wait_for_timeout(600)
+        check('پنل مدیریت باز می‌شود و کاربر موقت را می‌بیند', await adm.evaluate("!!userById('%s')" % num))
+        await adm.screenshot(path='/tmp/jc_live_2.png')
+        # پاک‌کردن کاربر موقت
+        req = urllib.request.Request(API + '/api/delete-account', data=b'{}', method='POST', headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                check('کاربر موقت حذف شد', r.status == 200)
+        except Exception as e:
+            check('کاربر موقت حذف شد', False, str(e))
+        with urllib.request.urlopen(API + '/api/health', timeout=60) as r:
+            h = json.loads(r.read())
+        check('سلامت سرور پس از تست', h.get('ok') and h.get('engine') == 'd1', str(h)[:120])
+        print('health:', {k: h.get(k) for k in ('engine', 'users', 'chats', 'messages', 'ai')})
+        await browser.close()
+    print('\nPASS', len(OK), 'FAIL', len(BAD))
+    for f in BAD: print('  FAILED:', f)
+
+
+asyncio.run(main())
