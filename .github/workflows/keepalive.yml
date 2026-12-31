@@ -9,5 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Ping health
-        if: ${{ secrets.RENDER_HEALTH_URL != '' }}
-        run: curl -fsS -m 60 "${{ secrets.RENDER_HEALTH_URL }}" > /dev/null && echo "awake" || echo "no response (waking up)"
+        env:
+          URL: ${{ secrets.RENDER_HEALTH_URL }}
+        run: |
+          if [ -z "$URL" ]; then echo "RENDER_HEALTH_URL تنظیم نشده"; exit 0; fi
+          curl -fsS -m 60 "$URL" > /dev/null && echo "awake" || echo "no response (probably waking up)"
