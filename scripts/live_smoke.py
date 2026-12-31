@@ -14,6 +14,24 @@ def check(name, cond, info=''):
     print(('  ✔ ' if cond else '  ✘ ') + name + ('' if cond else f'   ← {info}'))
 
 
+def adm_token():
+    """ورود مدیر از طریق API با جملهٔ امنیتی (برای پاک‌کردن کاربران موقت)."""
+    def post(path, body, tok=None):
+        h = {'Content-Type': 'application/json', **({'Authorization': 'Bearer ' + tok} if tok else {})}
+        with urllib.request.urlopen(urllib.request.Request(API + path, data=json.dumps(body).encode(), headers=h), timeout=60) as r:
+            return json.loads(r.read())
+    d = post('/api/login', {'num': '25802580', 'pass': '08522580', 'device': 'پاک‌سازی تست'})
+    t = d['token']
+    if d.get('needPhrase'):
+        post('/api/verify-phrase', {'phrase': PHRASE}, t)
+    return t
+
+
+def api_get(path, tok):
+    with urllib.request.urlopen(urllib.request.Request(API + path, headers={'Authorization': 'Bearer ' + tok}), timeout=60) as r:
+        return r.status, json.loads(r.read())
+
+
 async def main():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch()
@@ -57,7 +75,8 @@ async def main():
         check('پیام در گروه سازمان ملل ارسال شد', await pg.evaluate("DB.messages.some(m => m.chatId === 'c_un_group' && m.senderId === CUR && (m.text||'').includes('تست زنده'))"))
         await pg.screenshot(path='/tmp/jc_live_1.png')
         # ورود مدیر
-        adm = await ctx.new_page()
+        actx = await browser.new_context(viewport={'width': 390, 'height': 800})  # نشست جدا برای مدیر
+        adm = await actx.new_page()
         await adm.goto(SITE, wait_until='domcontentloaded', timeout=60000)
         await adm.wait_for_selector('#auth-form', timeout=30000)
         await adm.fill('[name=num]', '25802580'); await adm.fill('[name=pass]', '08522580'); await adm.click('button[type=submit]')
