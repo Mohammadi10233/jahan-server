@@ -1,0 +1,13 @@
+# با هر تغییر روی main، Render با «Deploy Hook» خودش را به‌روز می‌کند (راز RENDER_DEPLOY_HOOK_URL را یک بار تنظیم کنید)
+name: Deploy to Render
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        if: ${{ secrets.RENDER_DEPLOY_HOOK_URL != '' }}
+        run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" && echo "Render deploy triggered"

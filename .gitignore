@@ -1,0 +1,27 @@
+# ─── رازها: هرگز وارد مخزن عمومی نشوند ───
+.env
+.env.*
+!.env.example
+keys/
+*.jks
+*.keystore
+*.p12
+KEYPASS*.txt
+secrets/
+# ─── داده‌های کاربران و نسخه‌های پشتیبان ───
+server/data/
+*.db
+*.db-wal
+*.db-shm
+backups/
+*.sqlite
+# ─── ساخت و کش ───
+dist/
+build/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.DS_Store
+/tmp/
+*.log

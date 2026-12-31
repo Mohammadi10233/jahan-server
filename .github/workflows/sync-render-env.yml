@@ -1,0 +1,19 @@
+# کپی امن رازها از GitHub Secrets به متغیرهای محیطی Render (دستی یا هنگام تغییر رازها)
+name: Sync env to Render
+on:
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push env vars to Render
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_D1_DATABASE_ID: ${{ secrets.CF_D1_DATABASE_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          AI_KEYS: ${{ secrets.AI_KEYS }}
+          CORS_ORIGINS: ${{ secrets.CORS_ORIGINS }}
+        run: python3 scripts/render_env.py

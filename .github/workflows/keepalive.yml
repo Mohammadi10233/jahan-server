@@ -1,0 +1,13 @@
+# بیدار نگه داشتن سرویس رایگان Render (هر ۱۰ دقیقه یک درخواست سبک)
+name: Keep alive
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping health
+        if: ${{ secrets.RENDER_HEALTH_URL != '' }}
+        run: curl -fsS -m 60 "${{ secrets.RENDER_HEALTH_URL }}" > /dev/null && echo "awake" || echo "no response (waking up)"
