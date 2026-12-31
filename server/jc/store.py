@@ -168,21 +168,30 @@ class D1Store:
         rows = await self.fetch(sql, params)
         return rows[0] if rows else None
 
+    _sem = None
+
     async def write(self, stmts: list[tuple[str, tuple]]) -> None:
         if not stmts:
             return
-        # هر batch تراکنشی و حداکثر 40 دستور در هر درخواست
-        for i in range(0, len(stmts), 40):
-            chunk = stmts[i:i + 40]
-            body = [{'sql': s, 'params': list(p)} for s, p in chunk]
-            for attempt in range(4):
-                try:
-                    await self._call(body)
-                    break
-                except Exception as e:
-                    if attempt == 3:
-                        raise
-                    await asyncio.sleep(0.5 * (attempt + 1))
+        # REST رسمی D1 فقط یک دستور با پارامتر در هر درخواست می‌پذیرد (آرایه رد می‌شود)؛
+        # دستورها با هم‌زمانی محدود و تکرار در خطا ارسال می‌شوند.
+        if self._sem is None:
+            self._sem = asyncio.Semaphore(6)
+
+        async def one(s: str, p: tuple) -> bool:
+            async with self._sem:
+                for attempt in range(4):
+                    try:
+                        await self._call({'sql': s, 'params': list(p)})
+                        return True
+                    except Exception:
+                        if attempt == 3:
+                            return False
+                        await asyncio.sleep(0.5 * (attempt + 1))
+            return False
+        results = await asyncio.gather(*(one(s, p) for s, p in stmts))
+        if not all(results):
+            raise RuntimeError('D1: نوشتن برخی از دستورها ناموفق بود')
 
     async def close(self):
         await self.client.aclose()

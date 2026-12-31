@@ -15,12 +15,12 @@ def main() -> int:
     key, sid = os.environ.get('RENDER_API_KEY'), os.environ.get('RENDER_SERVICE_ID')
     if not key or not sid:
         print('RENDER_API_KEY یا RENDER_SERVICE_ID تنظیم نشده است'); return 2
-    body = {}
+    body = []
     for n in NAMES:
         v = os.environ.get(n) or DEFAULTS.get(n)
         if v:
-            body[n] = v
-    req = urllib.request.Request(f'https://api.render.com/v1/services/{sid}/env-vars', data=json.dumps(body).encode(), method='PATCH',
+            body.append({'key': n, 'value': v})
+    req = urllib.request.Request(f'https://api.render.com/v1/services/{sid}/env-vars', data=json.dumps(body).encode(), method='PUT',
                                  headers={'Authorization': f'Bearer {key}', 'Content-Type': 'application/json', 'Accept': 'application/json'})
     try:
         with urllib.request.urlopen(req, timeout=40) as r:

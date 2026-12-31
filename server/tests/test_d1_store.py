@@ -28,7 +28,11 @@ class FakeD1:
             def do_POST(self):
                 n = int(self.headers.get('content-length') or 0)
                 body = json.loads(self.rfile.read(n) or b'{}')
-                items = body if isinstance(body, list) else [body]
+                if isinstance(body, list):  # مثل REST واقعی D1: آرایه رد می‌شود
+                    out = json.dumps({'success': False, 'errors': [{'code': 7400, 'message': 'Invalid input: Expected object, received array'}]}).encode()
+                    self.send_response(400); self.send_header('content-type', 'application/json'); self.send_header('content-length', str(len(out))); self.end_headers(); self.wfile.write(out)
+                    return
+                items = [body]
                 handler.calls += 1
                 results, errors = [], []
                 with handler.lock:
