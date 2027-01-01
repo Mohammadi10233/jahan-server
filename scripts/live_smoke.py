@@ -123,6 +123,19 @@ async def main():
         check('پنل مدیر: وضعیت Agnes با کلیدهای فعال', await adm.evaluate("(document.getElementById('ai-status')||{}).textContent.includes('Agnes') && /کلیدهای فعال/.test(document.getElementById('ai-status').textContent) && !document.getElementById('ai-status').textContent.includes('sk-')"))
         ai_txt = await adm.evaluate("(document.getElementById('ai-status')||{}).textContent")
         print('  ai-status:', ai_txt[:160])
+        # پاک‌کردن پیام‌های همین کاربر موقت در گروه سازمان ملل (فقط با شناسهٔ دقیق؛ هرگز با الگوی نام)
+        try:
+            atok2 = adm_token()
+            req = urllib.request.Request(API + '/api/state?since=0', headers={'Authorization': 'Bearer ' + atok2})
+            with urllib.request.urlopen(req, timeout=90) as r:
+                st_a = json.loads(r.read())
+            own = [m['id'] for m in st_a['messages'] if m.get('chatId') == 'c_un_group' and (m.get('senderId') == num or (m.get('svc') and 'تست موقت' in (m.get('text') or '')))]
+            if own:
+                req = urllib.request.Request(API + '/api/sync', data=json.dumps({'delMsgs': own}).encode(), method='POST', headers={'Authorization': 'Bearer ' + atok2, 'Content-Type': 'application/json'})
+                with urllib.request.urlopen(req, timeout=90) as r:
+                    check('پیام‌های تست کاربر موقت پاک شد', r.status == 200, str(len(own)))
+        except Exception as e:
+            check('پیام‌های تست کاربر موقت پاک شد', False, str(e))
         # پاک‌کردن کاربر موقت
         req = urllib.request.Request(API + '/api/delete-account', data=b'{}', method='POST', headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
         try:
