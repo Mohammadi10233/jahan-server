@@ -71,6 +71,19 @@ async def main():
         await pg.click('[data-set-opt="font"][data-val=""]'); await pg.wait_for_timeout(200)
         check('بازگشت به فونت پیش‌فرض', (await pg.evaluate("document.documentElement.dataset.font")) == '')
 
+        # تغییر تنظیم در حین ارسالِ در جریان (مسابقهٔ markSynced): هر دو باید در سرور ثبت شوند
+        async def slow(route):
+            await asyncio.sleep(1.0)  # پاسخ همگام‌سازی را عقب می‌اندازیم تا تغییر دوم وسط ارسال رخ دهد
+            await route.continue_()
+        await pg.route('**/api/sync', slow)
+        await pg.evaluate("setSetting('theme', 'sarctic'); scheduleSync(); setTimeout(() => setSetting('font', 'estedad'), 600);")
+        await pg.wait_for_timeout(4000)
+        await pg.unroute('**/api/sync', slow)
+        st, d = await lab.api('/api/state', None, U['token'])
+        me = next(u for u in d['users'] if u['id'] == d['me'])
+        check('تغییر تنظیم در حین همگام‌سازی در جریان از دست نمی‌رود', me['settings'].get('theme') == 'sarctic' and me['settings'].get('font') == 'estedad', json.dumps(me['settings']))
+        await pg.evaluate("setSetting('theme', 'light'); setSetting('font', '')"); await pg.wait_for_timeout(600)
+
         print('— پریمیوم')
         await pg.evaluate("nav.reset([{page:'wallet'}])"); await pg.wait_for_timeout(400)
         txt = await pg.text_content('.page') or ''

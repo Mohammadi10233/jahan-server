@@ -1,5 +1,5 @@
 """تست زندهٔ سایت واقعی (worldiiii.github.io + سرور Render): ثبت‌نام کاربر موقت، دستیار واقعی، ورود مدیر، پاک‌کردن کاربر موقت."""
-import asyncio, random, sys, json, urllib.request
+import asyncio, random, sys, json, time, urllib.request
 
 from playwright.async_api import async_playwright
 
@@ -74,6 +74,36 @@ async def main():
         await pg.wait_for_timeout(2500)
         check('پیام در گروه سازمان ملل ارسال شد', await pg.evaluate("DB.messages.some(m => m.chatId === 'c_un_group' && m.senderId === CUR && (m.text||'').includes('تست زنده'))"))
         await pg.screenshot(path='/tmp/jc_live_1.png')
+        # تم کامل + فونت (۴.۱)
+        await pg.evaluate("nav.reset([{page:'settings', sub:'appearance'}])"); await pg.wait_for_timeout(1500)
+        check('پنج تم کامل در صفحهٔ ظاهر', await pg.evaluate("document.querySelectorAll('.theme-full').length === 5"))
+        await pg.click('[data-set-opt="theme"][data-val="sdarkblue"]'); await pg.wait_for_timeout(400)
+        check('تم سرمه‌ای اعمال شد', await pg.evaluate("document.documentElement.dataset.themeFull === 'sdarkblue' && document.documentElement.dataset.theme === 'dark'"))
+        await pg.click('[data-set-opt="font"][data-val="vazirmatn"]'); await pg.wait_for_timeout(2500)
+        check('فونت وزیرمتن از سایت بارگیری شد', await pg.evaluate("(async () => { await document.fonts.ready; return document.fonts.check('16px Vazirmatn') && document.documentElement.dataset.font === 'vazirmatn'; })()"))
+        await pg.evaluate("runSync()"); await pg.wait_for_timeout(1200)
+        _, st = api_get('/api/state', tok)
+        me = next(u for u in st['users'] if u['id'] == num)
+        check('تم و فونت در سرور زنده ذخیره شد', me['settings'].get('theme') == 'sdarkblue' and me['settings'].get('font') == 'vazirmatn', str(me['settings']))
+        await pg.evaluate("setSetting('theme','light'); setSetting('font','')")
+        # پریمیوم: مدیر واریز → خرید با کیف پول
+        atok = adm_token()
+        r = urllib.request.Request(API + '/api/admin/deposit', data=json.dumps({'id': num, 'amount': 50000}).encode(), method='POST', headers={'Authorization': 'Bearer ' + atok, 'Content-Type': 'application/json'})
+        with urllib.request.urlopen(r, timeout=60) as rr:
+            check('مدیر به کاربر موقت 50000 واریز کرد', rr.status == 200)
+        await pg.evaluate("pollDelta()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("nav.reset([{page:'wallet'}])"); await pg.wait_for_timeout(600)
+        check('کارت پریمیوم با قیمت سایت زنده', await pg.evaluate("!!document.getElementById('buy-premium-btn') && document.querySelector('.premium-card').textContent.includes(fmtMoney(DB.site.premiumPrice))"))
+        _, st0 = api_get('/api/state', tok)
+        before = next(u for u in st0['users'] if u['id'] == num)['wallet']['balance']
+        await pg.click('#buy-premium-btn'); await pg.wait_for_timeout(2500)
+        _, st = api_get('/api/state', tok)
+        me = next(u for u in st['users'] if u['id'] == num)
+        check('خرید پریمیوم با کیف پول در سرور زنده', (me.get('premiumUntil') or 0) > time.time() * 1000 + 29 * 86400000 and me['wallet']['balance'] == before - st['site']['premiumPrice'], str((me.get('premiumUntil'), me['wallet']['balance'], before)))
+        check('گردش حساب بعد از خرید پر شده (نه خالی)', len(me['wallet']['tx']) >= 2)
+        await pg.evaluate("pollDelta()"); await pg.wait_for_timeout(600)
+        check('نشان 💎 پریمیوم در رابط', await pg.evaluate("isPremium(userById(CUR)) && !!document.querySelector('.premium-card .status-pill.prem')"))
+        await pg.screenshot(path='/tmp/jc_live_3.png')
         # ورود مدیر
         actx = await browser.new_context(viewport={'width': 390, 'height': 800})  # نشست جدا برای مدیر
         adm = await actx.new_page()
@@ -89,6 +119,10 @@ async def main():
         await adm.evaluate("nav.push({page:'admin', tab:'users'})"); await adm.wait_for_timeout(600)
         check('پنل مدیریت باز می‌شود و کاربر موقت را می‌بیند', await adm.evaluate("!!userById('%s')" % num))
         await adm.screenshot(path='/tmp/jc_live_2.png')
+        await adm.evaluate("nav.reset([{page:'admin', tab:'ai'}])"); await adm.wait_for_timeout(2000)
+        check('پنل مدیر: وضعیت Agnes با کلیدهای فعال', await adm.evaluate("(document.getElementById('ai-status')||{}).textContent.includes('Agnes') && /کلیدهای فعال/.test(document.getElementById('ai-status').textContent) && !document.getElementById('ai-status').textContent.includes('sk-')"))
+        ai_txt = await adm.evaluate("(document.getElementById('ai-status')||{}).textContent")
+        print('  ai-status:', ai_txt[:160])
         # پاک‌کردن کاربر موقت
         req = urllib.request.Request(API + '/api/delete-account', data=b'{}', method='POST', headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})
         try:
