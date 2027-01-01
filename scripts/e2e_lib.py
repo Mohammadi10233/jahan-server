@@ -81,6 +81,10 @@ class Lab:
         # ساخت برنامه با آدرس همین سرور
         (self.dir / 'index.html').write_text(jbuild.build(self.base, False), encoding='utf-8')
         (self.dir / 'local.html').write_text(jbuild.build(None, False), encoding='utf-8')
+        # فونت‌های فارسی هم مثل سایت واقعی کنار index.html قرار می‌گیرند
+        (self.dir / 'fonts').mkdir(exist_ok=True)
+        for f in (ROOT / 'app' / 'fonts').glob('*.woff2'):
+            shutil.copy(f, self.dir / 'fonts' / f.name)
         self.pw = await async_playwright().start()
         self.browser = await self.pw.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
         return self

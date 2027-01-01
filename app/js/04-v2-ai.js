@@ -6,8 +6,9 @@ function aiLimit(u) {
   const now = Date.now();
   u.aiStamps = (u.aiStamps || []).filter(t => t > now - DAY);
   const lastMin = u.aiStamps.filter(t => t > now - MINUTE).length;
-  if (lastMin >= DB.site.aiPerMin) return 'سقف ' + fa(DB.site.aiPerMin) + ' پیام در دقیقه پر شده است؛ کمی صبر کنید';
-  if (u.aiStamps.length >= DB.site.aiPerDay) return 'سقف پیام امروز (' + fa(DB.site.aiPerDay) + ' پیام) پر شده است؛ فردا دوباره تلاش کنید';
+  const mult = isPremium(u) ? 2 : 1, pm = DB.site.aiPerMin * mult, pd = DB.site.aiPerDay * mult;
+  if (lastMin >= pm) return 'سقف ' + fa(pm) + ' پیام در دقیقه پر شده است؛ کمی صبر کنید';
+  if (u.aiStamps.length >= pd) return 'سقف پیام امروز (' + fa(pd) + ' پیام) پر شده است؛ فردا دوباره تلاش کنید';
   return '';
 }
 function aiRecord(u) { const now = Date.now(); u.aiStamps = (u.aiStamps || []).filter(t => t > now - DAY); u.aiStamps.push(now); }

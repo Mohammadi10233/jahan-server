@@ -14,7 +14,7 @@ import httpx
 
 from . import actions
 from .rules import has_perm, is_muted, role
-from .util import (AI_ID, ATTACKS, DAY, FOREVER, HOUR, MINUTE, RANKS, SLOT_PRICES, SYSTEM_ID, digits, fmt_dur, fmt_money, mention, norm_text, now, plain, strip_md, EMBLEM_PRICES, FREE_EMBLEMS)
+from .util import (AI_ID, ATTACKS, DAY, FOREVER, HOUR, MINUTE, RANKS, SLOT_PRICES, SYSTEM_ID, digits, fmt_dur, fmt_money, mention, norm_text, now, plain, strip_md, EMBLEM_PRICES, FREE_EMBLEMS, is_premium)
 
 log = logging.getLogger('jc.ai')
 EMBLEM_NAMES = {'crown': 'تاج', 'diamond': 'الماس', 'rocket': 'موشک', 'lion': 'شیر', 'wolf': 'گرگ', 'eagle': 'عقاب', 'tiger': 'ببر', 'skull': 'جمجمه', 'snake': 'مار', 'shark': 'کوسه', 'volcano': 'آتشفشان', 'ice': 'یخ', 'galaxy': 'کهکشان', 'comet': 'دنباله‌دار', 'sun': 'خورشید', 'moon': 'ماه', 'rainbow': 'رنگین‌کمان', 'flower': 'گل', 'butterfly': 'پروانه', 'horse': 'اسب', 'mask': 'نقاب', 'trophy': 'جام', 'dragon': 'اژدها', 'unicorn': 'تک‌شاخ', 'ring': 'حلقه',
@@ -58,7 +58,9 @@ def knowledge(world) -> str:
 - مارک‌داون: **درشت**، __مورب__، ~~خط‌خورده~~، ++زیرخط++، ==هایلایت==، `کد`، ||اسپویلر||، بلوک کد با ```. اختصاصی: !!آبی!!، @@قرمز@@، ##سبز##، %%بزرگ%%، $$رنگین‌کمان$$، ^^درخشش^^. منشن: @[نام](u:آیدی).
 - ترجمهٔ هر پیام به انگلیسی از منوی پیام (گزارش → ترجمه). اعداد در سراسر برنامه انگلیسی هستند.
 - دستورات گروهی (فقط وقتی دستیار در گروه عضو باشد؛ با پاسخ‌دادن روی پیام کاربر): سکوت 7 دقیقه / سکوت دائمی / آن‌سکوت / محدودیت 2 ساعت / بن 3 روز / بن دائمی / آن‌بن / اخراج / لقب شجاع آبی / حذف لقب / پاک / پین / حذف پین / هشدار متن؛ بدون ریپلای: سپر / سپر خاموش / حمله‌ها / دستورات.
-- دستیار هوشمند (همین حساب): بدون آیدی؛ وقتی به گروه اضافه شود خودکار مدیر کامل‌دسترسی می‌شود و فقط مالک می‌تواند آن را حذف کند؛ سقف پیام کاربران عادی {s.get('aiPerMin', 3)} در دقیقه و {s.get('aiPerDay', 90)} در روز؛ مدیر سایت نامحدود."""
+- دستیار هوشمند (همین حساب): بدون آیدی؛ وقتی به گروه اضافه شود خودکار مدیر کامل‌دسترسی می‌شود و فقط مالک می‌تواند آن را حذف کند؛ سقف پیام کاربران عادی {s.get('aiPerMin', 3)} (پریمیوم: دو برابر) در دقیقه و {s.get('aiPerDay', 90)} (پریمیوم: دو برابر) در روز؛ مدیر سایت نامحدود.
+- پریمیوم (منوی ☰ ← کیف پول ← پریمیوم): خرید با تومانِ کیف پول برای {s.get('premiumPrice', 50000):,} تومان و 30 روز؛ مزیت‌ها: نشان پریمیوم کنار نام، سقف پیام دستیار دو برابر، 2 تومان به‌ازای هر پیام گروه (به‌جای 1)، یک گروه و یک کانال اضافه. مدیر سایت همیشه پریمیوم است.
+- تم‌ها: پنج تم آمادهٔ کامل (روز، آرکتیک، حباب آبی، سرمه‌ای، شب) به‌همراه حالت روشن/تیره/سیستم و 7 پالت رنگی؛ سه فونت فارسی متن‌باز (وزیرمتن، ساحل، استعداد) در «ظاهر و تم ← فونت برنامه»."""
 
 
 def system_prompt(world) -> str:
@@ -96,10 +98,14 @@ class AIBrain:
             return None
         stamps = [t for t in self.world.ai_use.get(uid, []) if t > now() - DAY]
         self.world.ai_use[uid] = stamps
-        if len([t for t in stamps if t > now() - MINUTE]) >= int(self.world.site.get('aiPerMin', 3)):
-            return f"سقف {self.world.site.get('aiPerMin', 3)} پیام در دقیقه پر شده است؛ کمی صبر کنید"
-        if len(stamps) >= int(self.world.site.get('aiPerDay', 90)):
-            return f"سقف پیام امروز ({self.world.site.get('aiPerDay', 90)} پیام) پر شده است؛ فردا دوباره تلاش کنید"
+        # پریمیوم: سقف‌ها دو برابر
+        mult = 2 if is_premium(self.world.user(uid)) else 1
+        per_min = int(self.world.site.get('aiPerMin', 3)) * mult
+        per_day = int(self.world.site.get('aiPerDay', 90)) * mult
+        if len([t for t in stamps if t > now() - MINUTE]) >= per_min:
+            return f"سقف {per_min} پیام در دقیقه پر شده است؛ کمی صبر کنید"
+        if len(stamps) >= per_day:
+            return f"سقف پیام امروز ({per_day} پیام) پر شده است؛ فردا دوباره تلاش کنید"
         return None
 
     def record(self, uid: str) -> None:

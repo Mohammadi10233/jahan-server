@@ -44,7 +44,12 @@ NOTIF_TYPES = ['restrict', 'group', 'wallet', 'attack', 'report', 'system']
 RESTRICT_KEYS = ['msg', 'attack', 'create', 'earn']
 PRIVACY_KEYS = ['id', 'add', 'msg', 'photo', 'bio']
 SITE_DEFAULTS = {'welcome': 'به جهان چهارم خوش آمدی، {name}! 🌍\nشناسه عددی تو: {id}\n\n• برای ساخت گروه یا کانال، منوی ☰ را باز کن.\n• با نگه‌داشتن انگشت روی هر پیام (یا کلیک راست) می‌توانی پاسخ بدهی، ویرایش کنی، حذف کنی یا گزارش بدهی.\n• سوالی داری؟ از منوی ☰ «دستیار هوشمند» را بپرس.',
-                 'earnCap': 4, 'aiPerMin': 3, 'aiPerDay': 90}
+                 'earnCap': 4, 'aiPerMin': 3, 'aiPerDay': 90, 'premiumPrice': 50000}
+# پریمیوم: خرید با کیف پول برای 30 روز (قیمت از تنظیمات سایت؛ مدیر سایت همیشه پریمیوم است)
+PREMIUM_DAYS = 30
+PREMIUM_PRICE_RANGE = (0, 10_000_000)
+THEME_KEYS = ('light', 'dark', 'auto', 'sday', 'sarctic', 'sblue', 'sdarkblue', 'snight')
+FONT_KEYS = ('vazirmatn', 'sahel', 'estedad')
 
 _ID_CHARS = string.ascii_lowercase + string.digits
 _IMG_RE = re.compile(r'^data:image/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$')
@@ -56,6 +61,13 @@ _NUM_RE = re.compile(r'^\d{6,12}$')
 
 def now() -> int:
     return int(time.time() * 1000)
+
+
+def is_premium(u: dict | None) -> bool:
+    """مدیر سایت همیشه پریمیوم است؛ بقیه تا پایان `premiumUntil`."""
+    if not u:
+        return False
+    return u.get('id') == ADMIN_ID or int(u.get('premiumUntil') or 0) > now()
 
 
 def rand(n: int = 8) -> str:

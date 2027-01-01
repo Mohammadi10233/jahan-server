@@ -11,13 +11,14 @@ KEYSTORE="${KEYSTORE:-$ROOT/../keys/jahan-release.jks}"
 KS_PASS="${KS_PASS:?رمز keystore را با KS_PASS بدهید}"
 OUT="$(readlink -f "${1:-$ROOT/dist/jahan-chaharom.apk}")"
 VER="$(grep -o 'versionName="[^"]*"' "$ROOT/android/AndroidManifest.xml" | cut -d'"' -f2)"
+VMIN="${VER#*.}"; VMIN="${VMIN%%.*}"  # شمارهٔ جزئی (4.1.0 → 1)
 [ -f "$BT/aapt2" ] && [ -f "$AJ" ] && [ -f "$ECJ" ] || { echo "ابزارها در $TOOLS پیدا نشد؛ ابتدا build-tools_r34-linux.zip، platform-35_r02.zip و ecj.jar را آن‌جا باز کنید"; exit 1; }
 [ -f "$KEYSTORE" ] || { echo "keystore پیدا نشد: $KEYSTORE (مثلاً: keytool -genkeypair -v -keystore $KEYSTORE -alias jahan -keyalg RSA -keysize 2048 -validity 10000)"; exit 1; }
 WORK="$(mktemp -d /tmp/jc_apk_build.XXXXXX)"; trap 'rm -rf "$WORK"' EXIT
 cd "$WORK"
 echo "• منابع"
 "$BT/aapt2" compile --dir "$ROOT/android/res" -o res.zip
-"$BT/aapt2" link -o base.apk -I "$AJ" --manifest "$ROOT/android/AndroidManifest.xml" --java gen res.zip --min-sdk-version 23 --target-sdk-version 34 --version-code "$((100 + ${VER%%.*}))" --version-name "$VER"
+"$BT/aapt2" link -o base.apk -I "$AJ" --manifest "$ROOT/android/AndroidManifest.xml" --java gen res.zip --min-sdk-version 23 --target-sdk-version 34 --version-code "$((100 + ${VER%%.*} * 10 + VMIN))"  # 4.1.0 → 141 (بیشتر از 104 نسخهٔ قبل) --version-name "$VER"
 echo "• کامپایل جاوا"
 # android.jar به java.lang.invoke.LambdaMetafactory ارجاع غیرمستقیم دارد؛ یک stub فقط برای زمان کامپایل ساخته می‌شود
 mkdir -p stubsrc/java/lang/invoke stubcls && printf 'package java.lang.invoke;\npublic final class LambdaMetafactory { private LambdaMetafactory() { } }\n' > stubsrc/java/lang/invoke/LambdaMetafactory.java

@@ -27,6 +27,12 @@ if __name__ == '__main__':
     ap.add_argument('--out', default=str(ROOT/'dist'))
     a = ap.parse_args()
     out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    # فونت‌های فارسی متن‌باز (وزیرمتن، ساحل، استعداد) — جدا از index.html و بارگیری تنبل
+    fsrc, fdst = APP/'fonts', out/'fonts'
+    if fsrc.is_dir():
+        fdst.mkdir(parents=True, exist_ok=True)
+        for f in fsrc.glob('*.woff2'):
+            (fdst/f.name).write_bytes(f.read_bytes())
     (out/'index.html').write_text(build(a.server, a.debug), encoding='utf-8')
     (out/'local.html').write_text(build(None, a.debug), encoding='utf-8')
     print('ساخته شد:', out/'index.html', out/'local.html')

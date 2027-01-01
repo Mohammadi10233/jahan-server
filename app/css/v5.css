@@ -1,0 +1,58 @@
+
+/* ================= نسخهٔ ۴.۱ — تم‌های کامل، فونت‌ها، پریمیوم ================= */
+/* پنج تم کامل؛ رنگ‌ها الگوبرداری‌شده از پالت‌های پیام‌رسان سروش‌پلاس (فایل‌های asptheme: روز، آرکتیک، حباب آبی، سرمه‌ای، شب) */
+html[data-theme-full="sday"]{--bg:#ffffff;--bg2:#f4f5f7;--bg3:#e9eaec;--border:#e6e6e6;--text:#333333;--text2:#707579;--text3:#9a9fa5;--accent:#298acf;--accent2:#1f8dd6;--on-accent:#ffffff;--accent-soft:#e6f2fc;--bubble-in:#f0f0f0;--bubble-out:#2d7ed5;--bubble-out-text:#ffffff;--bubble-time-out:#c7e6ff;--chat-bg:#f7f8fa;--pattern:%23d9dde2;--menu-bg:#ffffff;--modal-bg:#ffffff;--row-hover:#f4f5f7;--row-active:#e9f1f9;--drawer-bg:#ffffff;--auth-bg1:#2d7ed5;--auth-bg2:#5cb6e0}
+html[data-theme-full="sarctic"]{--bg:#ffffff;--bg2:#f3f6fb;--bg3:#e6edf6;--border:#dde6f0;--text:#333333;--text2:#6b7a8c;--text3:#9aa7b6;--accent:#2fa2f7;--accent2:#2187ef;--on-accent:#ffffff;--accent-soft:#e5f4ff;--bubble-in:#ffffff;--bubble-out:#3490eb;--bubble-out-text:#ffffff;--bubble-time-out:#d6eaff;--chat-bg:#d8e4f3;--pattern:%23b4c7e0;--menu-bg:#ffffff;--modal-bg:#ffffff;--row-hover:#f3f6fb;--row-active:#e5f0fb;--drawer-bg:#ffffff;--auth-bg1:#3490eb;--auth-bg2:#5cb6e0;--bubble-shadow:0 1px 2px rgba(29,55,83,.28)}
+html[data-theme-full="sblue"]{--bg:#ffffff;--bg2:#f3f7fb;--bg3:#e7eef6;--border:#dfe8f1;--text:#333333;--text2:#6f7f8d;--text3:#9aa7b3;--accent:#2294d9;--accent2:#077fc8;--on-accent:#ffffff;--accent-soft:#e6f2fc;--bubble-in:#ffffff;--bubble-out:#e6f2fc;--bubble-out-text:#333333;--bubble-time-out:#8caabd;--chat-bg:#5390d1;--pattern:%234a82c2;--menu-bg:#ffffff;--modal-bg:#ffffff;--row-hover:#f3f7fb;--row-active:#e4effa;--drawer-bg:#ffffff;--auth-bg1:#229af0;--auth-bg2:#5390d1;--bubble-shadow:0 1px 2px rgba(20,50,90,.18)}
+html[data-theme][data-theme-full="sdarkblue"]{--bg:#222326;--bg2:#2a2b2f;--bg3:#303136;--border:#303136;--text:#fafafa;--text2:#9a9dab;--text3:#7d8b99;--accent:#4c8eff;--accent2:#0ea3f2;--on-accent:#ffffff;--accent-soft:#1e2a3d;--danger:#ff6b6b;--green:#4cd263;--warn:#ffc069;--bubble-in:#303136;--bubble-out:#4f94f3;--bubble-out-text:#fafafa;--bubble-time-out:#bbd5fa;--bubble-shadow:none;--chat-bg:#131315;--pattern:%23303136;--shadow:0 4px 24px rgba(0,0,0,.5);--shadow-sm:0 2px 10px rgba(0,0,0,.45);--menu-bg:#2a2b2f;--modal-bg:#2a2b2f;--row-hover:#2a2b2f;--row-active:#33353a;--drawer-bg:#1b1c1f;--auth-bg1:#4f94f3;--auth-bg2:#0ea3f2}
+html[data-theme][data-theme-full="snight"]{--bg:#181819;--bg2:#232326;--bg3:#2c2c2e;--border:#2c2c2e;--text:#f6f6f6;--text2:#a0a0a0;--text3:#747474;--accent:#43b7ff;--accent2:#5cc1ff;--on-accent:#0b1414;--accent-soft:#1d3245;--danger:#ff6b6b;--green:#4cd263;--warn:#ffc069;--bubble-in:#1f2123;--bubble-out:#366caf;--bubble-out-text:#fafafa;--bubble-time-out:#94d3f6;--bubble-shadow:none;--chat-bg:#0f0f10;--pattern:%232f2f31;--shadow:0 4px 24px rgba(0,0,0,.55);--shadow-sm:0 2px 10px rgba(0,0,0,.5);--menu-bg:#232326;--modal-bg:#232326;--row-hover:#232326;--row-active:#2c2c2e;--drawer-bg:#181819;--auth-bg1:#366caf;--auth-bg2:#43b7ff}
+/* رنگ متن حباب‌های خروجی از متغیر تم */
+.msg-row.out .bubble{color:var(--bubble-out-text,var(--text))}
+.msg-row.out .bubble .meta{color:var(--bubble-time-out,var(--text2))}
+/* تم‌هایی که حباب خروجی یک‌رنگ (آبی) است: اجزای درون حباب همرنگ متن می‌شوند تا خوانا بمانند */
+html[data-bubble-solid="1"] .msg-row.out .bubble .meta .status.read,
+html[data-bubble-solid="1"] .msg-row.out .bubble a{color:inherit}
+html[data-bubble-solid="1"] .msg-row.out .bubble a{text-decoration:underline}
+html[data-bubble-solid="1"] .msg-row.out .bubble .reply{background:rgba(255,255,255,.18);border-inline-start-color:rgba(255,255,255,.75)}
+html[data-bubble-solid="1"] .msg-row.out .bubble .reply b,
+html[data-bubble-solid="1"] .msg-row.out .bubble .reply span{color:inherit;opacity:.92}
+html[data-bubble-solid="1"] .msg-row.out .bubble code,
+html[data-bubble-solid="1"] .msg-row.out .bubble .md-pre{background:rgba(255,255,255,.2);color:inherit}
+html[data-bubble-solid="1"] .msg-row.out .bubble.deleted .text{color:inherit;opacity:.75}
+/* کارت‌های انتخاب تم کامل */
+.opt-grid.themes-full{grid-template-columns:repeat(2,minmax(0,1fr))}
+.theme-prev{display:block;width:100%;height:74px;border-radius:10px;overflow:hidden;position:relative;border:1px solid var(--border);margin-bottom:6px;background:var(--tp-wall)}
+.theme-prev i{position:absolute;display:block;border-radius:8px;height:18px}
+.theme-prev .tp-in{right:7px;top:34px;width:46%;background:var(--tp-in)}
+.theme-prev .tp-out{left:7px;top:13px;width:40%;background:var(--tp-out)}
+.theme-prev .tp-out.tone{height:10px;top:17px;opacity:.85}
+.theme-prev .tp-bar{left:0;right:0;top:0;height:8px;background:var(--tp-bar);border-radius:0}
+.theme-prev .tp-dot{left:10px;top:42px;width:34%;height:10px;background:var(--tp-out);opacity:.75;border-radius:6px}
+.opt-card.theme-full{padding:8px 6px 9px}
+.opt-card.theme-full .theme-prev{box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* انتخاب فونت */
+.opt-card.font-card .f-prev{display:block;font-size:17px;font-weight:700;margin-bottom:4px;line-height:1.4}
+html[data-font="vazirmatn"] body,html[data-font="vazirmatn"] .font-prev,html[data-font="vazirmatn"] input,html[data-font="vazirmatn"] textarea,html[data-font="vazirmatn"] button{font-family:"Vazirmatn","Vazir","Segoe UI","Noto Sans Arabic",Tahoma,sans-serif}
+html[data-font="sahel"] body,html[data-font="sahel"] input,html[data-font="sahel"] textarea,html[data-font="sahel"] button{font-family:"Sahel","Vazirmatn","Segoe UI","Noto Sans Arabic",Tahoma,sans-serif}
+html[data-font="estedad"] body,html[data-font="estedad"] input,html[data-font="estedad"] textarea,html[data-font="estedad"] button{font-family:"Estedad","Vazirmatn","Segoe UI","Noto Sans Arabic",Tahoma,sans-serif}
+.font-prev[data-f="vazirmatn"]{font-family:"Vazirmatn","Vazir",Tahoma,sans-serif}
+.font-prev[data-f="sahel"]{font-family:"Sahel","Vazirmatn",Tahoma,sans-serif}
+.font-prev[data-f="estedad"]{font-family:"Estedad","Vazirmatn",Tahoma,sans-serif}
+/* پریمیوم */
+.badge-inline.premium{background:linear-gradient(135deg,#ffe9a8,#ffc76b);color:#5a3b00;display:inline-flex;align-items:center;gap:3px}
+.p-mini{display:inline-flex;align-items:center;font-size:12px;margin-inline-start:3px;vertical-align:middle;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.premium-card{position:relative;overflow:hidden}
+.premium-card::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,200,80,.16),rgba(255,255,255,0) 55%);pointer-events:none}
+.premium-card .pc-head{display:flex;align-items:center;gap:12px;position:relative}
+.premium-card .pc-emoji{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#ffd25e,#ff9d2e);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none;box-shadow:0 4px 12px rgba(255,160,40,.35)}
+.premium-card .pc-title{font-weight:800;font-size:16px}
+.premium-card .pc-sub{font-size:13px;color:var(--text2)}
+.premium-card ul{margin:10px 0 0;padding-inline-start:18px;font-size:13.5px;line-height:1.9;color:var(--text)}
+.premium-card .pc-cta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;position:relative}
+.premium-card .pc-price{font-weight:800;font-size:17px}
+.premium-card .pc-price small{font-size:12px;font-weight:600;color:var(--text2)}
+.status-pill.prem{background:#fff3cf;color:#7a4b00;border-color:#ffd57a}
+.btn.gold{background:linear-gradient(135deg,#ffb01f,#ff8a00);color:#2b1600;border:0;font-weight:800}
+.btn.gold:active{transform:scale(.98)}
+.wallet-hero.is-prem{background:linear-gradient(135deg,#b8860b,#e0a800 55%,#f4c542)}
+.opt-card.dim{opacity:.55}

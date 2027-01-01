@@ -63,17 +63,40 @@ function pageFolders() {
     <div class="card" style="margin-top:6px">${list.length ? list.map(f => `<div class="row"><span class="fdot" style="background:${f.color}"></span><div class="r-main"><span class="r-title">${esc(f.name)}</span><span class="r-sub">${fa(f.chats.filter(id => chatById(id)).length)} گفتگو</span></div><button class="ibtn" data-act="folder-edit" data-id="${f.id}">${icon('edit', 'sm')}</button><button class="ibtn danger" data-act="folder-del" data-id="${f.id}">${icon('trash', 'sm')}</button></div>`).join('') : '<div class="empty">' + icon('folder') + '<div>هنوز پوشه‌ای نساخته‌اید؛ تا 5 پوشه برای دسته‌بندی گفتگوها</div></div>'}</div>
     <div class="hint" style="padding:0 20px">برای افزودن گفتگو به پوشه، روی گفتگو نگه دارید (کلیک راست) و «پوشه‌ها» را بزنید.</div><div style="height:20px"></div></div></div>`;
 }
+/* ---------- پریمیوم: خرید با کیف پول ---------- */
+function premiumCardHTML(u) {
+  const prem = isPremium(u), price = +(DB.site.premiumPrice || 50000), admin = isAdminUser(u);
+  return `<div class="section-title">پریمیوم</div>
+    <div class="card premium-card">
+      <div class="pc-head"><div class="pc-emoji">💎</div><div style="min-width:0"><div class="pc-title">حساب پریمیوم ${prem ? '<span class="status-pill prem">فعال</span>' : ''}</div><div class="pc-sub">${admin ? 'مدیر سایت همیشه پریمیوم است' : prem ? 'فعال تا ' + fmtDay(u.premiumUntil) + ' — با خرید، 30 روز به مدت فعلی اضافه می‌شود' : '30 روزه — خرید با تومانِ کیف پول (بدون پول واقعی)'}</div></div></div>
+      <ul><li>نشان 💎 پریمیوم کنار نام شما در همه‌جا</li><li>سقف پیام دستیار دو برابر (${fa(DB.site.aiPerMin * 2)} در دقیقه، ${fa(DB.site.aiPerDay * 2)} در روز)</li><li>2 تومان به‌ازای هر پیام گروه به‌جای 1</li><li>یک گروه و یک کانال اضافه (ظرفیت ${fa(slotCap(u, 'group'))} گروه و ${fa(slotCap(u, 'channel'))} کانال)</li></ul>
+      ${admin ? '' : `<div class="pc-cta"><div class="pc-price">${fmtMoney(price)} <small>تومان / 30 روز</small></div><button class="btn gold" data-act="buy-premium" id="buy-premium-btn">${icon('spark', 'sm')} ${prem ? 'تمدید پریمیوم' : 'خرید پریمیوم'}</button></div><div class="hint" style="margin-top:8px" id="premium-hint">موجودی شما: ${fmtMoney(u.wallet.balance)} تومان${u.wallet.balance < price ? ' — برای خرید کافی نیست؛ با پیام‌گذاری در گروه‌ها یا واریز مدیریت بیشتر کنید' : ''}</div>`}
+    </div>`;
+}
+async function buyPremium() {
+  const u = userById(CUR), price = +(DB.site.premiumPrice || 50000);
+  if (window.JC_SYNC) {
+    try { await syncTyped('/api/buy', { kind: 'premium' }); nav.render(); renderDrawerWallet(); toast('پریمیوم فعال شد 💎'); } catch (e) { toast(e.message || 'خرید انجام نشد'); }
+    return;
+  }
+  if ((u.wallet.balance || 0) < price) { toast('موجودی کافی نیست؛ موجودی: ' + fmtMoney(u.wallet.balance) + ' تومان'); return; }
+  if (!await confirmDialog('خرید پریمیوم', `30 روز پریمیوم برای ${fmtMoney(price)} تومان از کیف پول شما کم می‌شود.`, 'خرید', true)) return;
+  mutate(db => { const x = db.users.find(y => y.id === CUR); if (!debit(db, CUR, price, 'premium', 'خرید پریمیوم 30 روزه')) return false; x.premiumUntil = Math.max(Date.now(), x.premiumUntil || 0) + 30 * DAY; notifyUser(db, CUR, 'wallet', '💎 **پریمیوم فعال شد** (30 روز).\nمزیت‌ها: نشان پریمیوم کنار نام، سقف پیام دستیار دو برابر، 2 تومان به‌ازای هر پیام گروه، یک گروه و یک کانال اضافه.\n− ' + fmtMoney(price) + ' تومان'); });
+  nav.render(); toast('پریمیوم فعال شد 💎');
+}
 function pageWallet() {
   const u = userById(CUR);
   const tx = (u.wallet.tx || []);
   const g = nextSlotPrice('group'), ch = nextSlotPrice('channel');
-  const txName = { earn: 'کسب از پیام گروه', reward: 'جایزهٔ نشان', attack: 'هزینهٔ حمله', slot: 'خرید ظرفیت', deposit: 'واریز مدیریت', spend: 'هزینه' };
+  const txName = { earn: 'کسب از پیام گروه', reward: 'جایزهٔ نشان', attack: 'هزینهٔ حمله', slot: 'خرید ظرفیت', deposit: 'واریز مدیریت', spend: 'هزینه', premium: 'خرید پریمیوم' };
+  const prem = isPremium(u), price = +(DB.site.premiumPrice || 50000);
   return `<div class="page"><div class="page-header">${backBtn()}<div class="htitle"><h3>کیف پول</h3></div></div><div class="scroll-page">
-    <div class="wallet-hero"><div class="wh-label">موجودی شما</div><div class="wh-balance">${fmtMoney(u.wallet.balance)} <small>تومان</small></div><div class="wh-sub">هر پیام در گروه: 1 تومان (سقف ${fa(earnCapOf(u))} تومان در 10 ثانیه)</div></div>
+    <div class="wallet-hero ${prem ? 'is-prem' : ''}"><div class="wh-label">موجودی شما</div><div class="wh-balance">${fmtMoney(u.wallet.balance)} <small>تومان</small></div><div class="wh-sub">هر پیام در گروه: ${fa(prem ? 2 : 1)} تومان${prem ? ' (پریمیوم ×2)' : ''} (سقف ${fa(earnCapOf(u) * (prem ? 2 : 1))} تومان در 10 ثانیه)</div></div>
+    ${premiumCardHTML(u)}
     <div class="section-title">افزایش ظرفیت</div>
     <div class="card">
-      <div class="row"><span class="ic-wrap">${icon('users')}</span><div class="r-main"><span class="r-title">گروه‌ها</span><span class="r-sub">${isAdminUser(u) ? 'مدیر سایت: نامحدود' : 'ساخته‌شده: ' + fa(ownedCount('group')) + ' از ' + fa(u.slots.groups) + (g ? ' · ظرفیت ' + fa(g.next) + ' = ' + fmtMoney(g.price) + ' تومان' : ' · حداکثر')}</span></div>${!isAdminUser(u) && g ? `<button class="btn sm" data-act="buy-slot" data-type="group">خرید</button>` : ''}</div>
-      <div class="row"><span class="ic-wrap">${icon('mega')}</span><div class="r-main"><span class="r-title">کانال‌ها</span><span class="r-sub">${isAdminUser(u) ? 'مدیر سایت: نامحدود' : 'ساخته‌شده: ' + fa(ownedCount('channel')) + ' از ' + fa(u.slots.channels) + (ch ? ' · ظرفیت ' + fa(ch.next) + ' = ' + fmtMoney(ch.price) + ' تومان' : ' · حداکثر')}</span></div>${!isAdminUser(u) && ch ? `<button class="btn sm" data-act="buy-slot" data-type="channel">خرید</button>` : ''}</div>
+      <div class="row"><span class="ic-wrap">${icon('users')}</span><div class="r-main"><span class="r-title">گروه‌ها</span><span class="r-sub">${isAdminUser(u) ? 'مدیر سایت: نامحدود' : 'ساخته‌شده: ' + fa(ownedCount('group')) + ' از ' + fa(slotCap(u, 'group')) + (g ? ' · ظرفیت ' + fa(g.next) + ' = ' + fmtMoney(g.price) + ' تومان' : ' · حداکثر')}</span></div>${!isAdminUser(u) && g ? `<button class="btn sm" data-act="buy-slot" data-type="group">خرید</button>` : ''}</div>
+      <div class="row"><span class="ic-wrap">${icon('mega')}</span><div class="r-main"><span class="r-title">کانال‌ها</span><span class="r-sub">${isAdminUser(u) ? 'مدیر سایت: نامحدود' : 'ساخته‌شده: ' + fa(ownedCount('channel')) + ' از ' + fa(slotCap(u, 'channel')) + (ch ? ' · ظرفیت ' + fa(ch.next) + ' = ' + fmtMoney(ch.price) + ' تومان' : ' · حداکثر')}</span></div>${!isAdminUser(u) && ch ? `<button class="btn sm" data-act="buy-slot" data-type="channel">خرید</button>` : ''}</div>
     </div>
     <div class="section-title">حمله‌ها</div>
     <div class="card">${ATTACK_ORDER.map(k => { const a = ATTACKS[k]; return `<div class="row" style="align-items:flex-start"><span class="ac-emoji-sm">${a.emoji}</span><div class="r-main"><span class="r-title">${a.name}</span><span class="r-sub">${fmtMoney(a.cost)} تومان · ${fa(a.minutes)} دقیقه · ${fa(a.words)} کلمه</span></div></div>`; }).join('')}</div>

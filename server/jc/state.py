@@ -5,7 +5,7 @@ from .rules import can_manage, can_view, is_official
 from .util import AI_ID, OFFICIAL_ID, now
 
 WINDOW = 50
-PUBLIC_SITE = ('welcome', 'earnCap', 'aiPerMin', 'aiPerDay')
+PUBLIC_SITE = ('welcome', 'earnCap', 'aiPerMin', 'aiPerDay', 'premiumPrice')
 
 
 def read_at(world, uid: str, cid: str) -> int:

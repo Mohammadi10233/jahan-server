@@ -6,8 +6,8 @@ import json
 import logging
 
 from .rules import (can_manage, has_perm, is_ai, is_banned_in, is_banned_user, is_official, is_protected_chat, is_system_chat, role)
-from .util import (ADMIN_ID, AI_ID, ATTACKS, DAY, FOREVER, MINUTE, OFFICIAL_ID, RANKS, SYSTEM_ID, UN_CHANNEL, UN_GROUP,
-                   fmt_dur, fmt_money, mention, money, norm_text, now, plain, rand, strip_md, v_name, v_text, word_count)
+from .util import (ADMIN_ID, AI_ID, ATTACKS, DAY, FOREVER, MINUTE, OFFICIAL_ID, PREMIUM_DAYS, PREMIUM_PRICE_RANGE, RANKS, SYSTEM_ID, UN_CHANNEL, UN_GROUP,
+                   fmt_dur, fmt_money, is_premium, mention, money, norm_text, now, plain, rand, strip_md, v_name, v_text, word_count)
 from .world import shape_chat
 
 log = logging.getLogger('jc.actions')
@@ -116,7 +116,7 @@ def credit(world, uid: str, amount: int, type_: str, note: str = '') -> bool:
     w = u.setdefault('wallet', {'balance': 0, 'tx': []})
     w['balance'] = money(w.get('balance')) + money(amount)
     w.setdefault('tx', []).insert(0, {'id': 't' + rand(8), 'type': type_, 'amount': money(amount), 'note': note or '', 'date': now()})
-    del w['tx'][:300]
+    del w['tx'][300:]  # فقط 300 گردش آخر نگه داشته می‌شود (قبلاً اشتباهاً 300 تای اول حذف می‌شد)
     world.touch('user', uid)
     return True
 
@@ -130,6 +130,7 @@ def debit(world, uid: str, amount: int, type_: str, note: str = '') -> bool:
         return False
     w['balance'] = money(w.get('balance')) - money(amount)
     w.setdefault('tx', []).insert(0, {'id': 't' + rand(8), 'type': type_, 'amount': -money(amount), 'note': note or '', 'date': now()})
+    del w['tx'][300:]
     world.touch('user', uid)
     return True
 
@@ -162,7 +163,8 @@ def try_earn(world, uid: str, chat_id: str, m: dict) -> None:
         return
     m['earned'] = True
     world.dirty.add(('msg', m['id']))
-    credit(world, uid, 1, 'earn', 'ارسال پیام در گروه')
+    # پریمیوم: هر پیام گروه 2 تومان به‌جای 1
+    credit(world, uid, 2 if is_premium(u) else 1, 'earn', 'ارسال پیام در گروه' + (' (پریمیوم ×2)' if is_premium(u) else ''))
 
 
 # ================= عضویت و مدیریت گروه =================
@@ -605,7 +607,7 @@ def admin_set_site(world, actor: str, patch: dict) -> tuple[bool, str]:
         if not w:
             return False, 'متن خوش‌آمد خالی است'
         s['welcome'] = w
-    for k, lo, hi in (('earnCap', 0, 50), ('aiPerMin', 1, 60), ('aiPerDay', 1, 2000)):
+    for k, lo, hi in (('earnCap', 0, 50), ('aiPerMin', 1, 60), ('aiPerDay', 1, 2000), ('premiumPrice',) + PREMIUM_PRICE_RANGE):
         if k in patch:
             try:
                 v = int(patch[k])
@@ -619,6 +621,27 @@ def admin_set_site(world, actor: str, patch: dict) -> tuple[bool, str]:
     world.touch('kv', 'site')
     admin_log(world, actor, 'site', '', {k: s[k] for k in patch if k in s})
     return True, 'ذخیره شد'
+
+
+def admin_set_premium(world, actor: str, target: str, days: int) -> tuple[bool, str]:
+    """دادن/گرفتن پریمیوم توسط مدیر سایت (روز؛ 0 یعنی پایان فوری)."""
+    u = world.user(target)
+    if not u or is_ai(u):
+        return False, 'کاربر پیدا نشد'
+    if days < 0 or days > 3650:
+        return False, 'تعداد روز نامعتبر است'
+    if days == 0:
+        u['premiumUntil'] = 0
+        msg = 'پریمیوم کاربر پایان یافت'
+        notify(world, target, 'wallet', '💎 اشتراک پریمیوم شما توسط مدیریت سایت پایان یافت.', force=True)
+    else:
+        base = max(now(), int(u.get('premiumUntil') or 0))
+        u['premiumUntil'] = base + days * DAY
+        msg = f'{days} روز پریمیوم داده شد (تا {fmt_dur(days * DAY)} دیگر)'
+        notify(world, target, 'wallet', f'💎 **{days} روز پریمیوم** توسط مدیریت سایت به حساب شما اضافه شد.\nمزیت‌ها: نشان پریمیوم، سقف دستیار دو برابر، 2 تومان به‌ازای هر پیام گروه، یک گروه و یک کانال اضافه.', force=True)
+    world.touch('user', target)
+    admin_log(world, actor, 'premium', target, {'days': days, 'until': u['premiumUntil']})
+    return True, msg
 
 
 def admin_phrase(world, actor: str, phrase: str) -> tuple[bool, str]:

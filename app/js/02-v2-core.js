@@ -32,7 +32,7 @@ function aiUser() { return { id: AI_ID, num: '', name: 'دستیار هوشمن�
 function migrate(db) {
   db.users = db.users || []; db.chats = db.chats || []; db.messages = db.messages || [];
   db.uc = db.uc || {}; db.reports = db.reports || []; db.typing = db.typing || {};
-  db.site = Object.assign({ welcome: DEFAULT_WELCOME, adminPhraseHash: ADMIN_PHRASE_HASH, earnCap: 4, aiPerMin: 3, aiPerDay: 90 }, db.site || {});
+  db.site = Object.assign({ welcome: DEFAULT_WELCOME, adminPhraseHash: ADMIN_PHRASE_HASH, earnCap: 4, aiPerMin: 3, aiPerDay: 90, premiumPrice: 50000 }, db.site || {});
   db.attacks = db.attacks || []; db.folders = db.folders || {}; db.devices = db.devices || {};
   if (!db.users.find(u => u.id === AI_ID)) db.users.push(aiUser());
   db.users.forEach(u => shapeUser(u));
@@ -132,19 +132,25 @@ function tryEarn(chatId) {
   const cap = earnCapOf(u, db);
   const recent = db.messages.filter(m => m.senderId === CUR && m.earned && m.date > now - 10000).length;
   if (recent >= cap) return;
-  mutate(d => { const x = d.users.find(y => y.id === CUR); if (!x) return false; const cap2 = earnCapOf(x, d); const r = d.messages.filter(m => m.senderId === CUR && m.earned && m.date > now - 10000).length; if (r >= cap2) return false; const last = d.messages.filter(m => m.senderId === CUR && m.chatId === chatId && !m.svc).pop(); if (last) last.earned = true; credit(d, CUR, 1, 'earn', 'ارسال پیام در گروه'); });
+  mutate(d => { const x = d.users.find(y => y.id === CUR); if (!x) return false; const cap2 = earnCapOf(x, d); const r = d.messages.filter(m => m.senderId === CUR && m.earned && m.date > now - 10000).length; if (r >= cap2) return false; const last = d.messages.filter(m => m.senderId === CUR && m.chatId === chatId && !m.svc).pop(); if (last) last.earned = true; credit(d, CUR, isPremium(x) ? 2 : 1, 'earn', 'ارسال پیام در گروه' + (isPremium(x) ? ' (پریمیوم ×2)' : '')); });
   renderDrawerAccounts(); renderDrawerWallet();
 }
 function rankOf(u) { let r = null; for (const x of RANKS) if ((u.fullWins || 0) >= x[0]) r = x; return r; }
 function rankBadgeHTML(u, extra) { const r = u && !u.isAI && rankOf(u); return r ? `<span class="rank-badge ${extra || ''}" title="${fa(r[0])} حملهٔ کامل موفق">${r[1]}</span>` : ''; }
 function shameBadgeHTML(u) { return u && u.shameUntil > Date.now() ? '<span class="shame-badge">شکست خورده</span>' : ''; }
+/* ---------- پریمیوم (خرید با کیف پول؛ مدیر سایت همیشه پریمیوم) ---------- */
+function isPremium(u) { return !!u && (u.id === ADMIN_ID || (u.premiumUntil || 0) > Date.now()); }
+function premiumUntilText(u) { return isPremium(u) ? (u.id === ADMIN_ID ? 'همیشه (مدیر سایت)' : 'تا ' + fmtDay(u.premiumUntil)) : ''; }
+function premiumBadgeHTML(u, compact) { if (!isPremium(u)) return ''; return compact ? '<span class="p-mini" title="پریمیوم">💎</span>' : '<span class="badge-inline premium">💎 پریمیوم</span>'; }
+/* ظرفیت ساخت گفتگو: ظرفیت خریداری‌شده + یک مورد اضافه برای پریمیوم */
+function slotCap(u, type) { const base = +((u.slots || {})[type === 'group' ? 'groups' : 'channels'] || 2); return base + (isPremium(u) && u.id !== ADMIN_ID ? 1 : 0); }
 function nameHTML(u, chat) {
   if (!u) return 'کاربر حذف‌شده';
   const t = chat ? chatTitle(chat, u.id) : null;
-  return `<span class="uname">${esc(u.name)}</span>${emblemHTML(u, null)}${t ? ` <span class="utitle" style="color:${t.color || 'var(--accent)'}">«${esc(t.text)}»</span>` : ''}${rankBadgeHTML(u)}${shameBadgeHTML(u)}`;
+  return `<span class="uname">${esc(u.name)}</span>${emblemHTML(u, null)}${premiumBadgeHTML(u, true)}${t ? ` <span class="utitle" style="color:${t.color || 'var(--accent)'}">«${esc(t.text)}»</span>` : ''}${rankBadgeHTML(u)}${shameBadgeHTML(u)}`;
 }
 function ownedCount(type) { return DB.chats.filter(c => c.type === type && c.owner === CUR).length; }
-function canCreate(type) { if (isAdminUser(userById(CUR))) return true; if ((userById(CUR).restrict.create || 0) > Date.now()) return false; return ownedCount(type) < (userById(CUR).slots[type === 'group' ? 'groups' : 'channels'] || 2); }
+function canCreate(type) { if (isAdminUser(userById(CUR))) return true; if ((userById(CUR).restrict.create || 0) > Date.now()) return false; return ownedCount(type) < slotCap(userById(CUR), type); }
 function nextSlotPrice(type) { const s = userById(CUR).slots[type === 'group' ? 'groups' : 'channels']; return SLOT_PRICES[s + 1] === undefined ? null : { next: s + 1, price: SLOT_PRICES[s + 1] }; }
 
 /* ---------- مارک‌داون ---------- */

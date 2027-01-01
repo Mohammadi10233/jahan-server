@@ -140,7 +140,7 @@ const ADMIN_ID = '25802580', OFFICIAL_ID = '400000', UN_CHANNEL = 'c_un_channel'
 // فقط هش رمز و جملهٔ امنیتی مدیر در کد هست؛ متن آن‌ها در هیچ جایی ذخیره نمی‌شود
 const ADMIN_PASS_HASH = '4e41bca0588b255df5d1e3bcd2abe4e10933fbaec9f604bb6365f21107b422d8';
 const ADMIN_PHRASE_HASH = '3c21f8bf6487cc3483f7665ca6f59917f0a2e7c078d31eb8eb33f0b24367f227';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '4.1.0';
 let DB = null;
 let CUR = null;          // شناسه کاربر فعال در این تب
 let knownMsgIds = new Set();
@@ -165,7 +165,7 @@ function mutateImpl(fn) {
   return r;
 }
 function defaultSettings() {
-  return { theme: 'light', bg: 'dots', fontSize: 'medium', anim: true, notifPrivate: true, notifGroup: true, notifChannel: true, notifOfficial: true, notifPreview: true, sound: true, vibrate: false, readReceipts: true, lastSeen: true, powerSave: false, palette: 'ocean', bgImage: null };
+  return { theme: 'light', bg: 'dots', fontSize: 'medium', anim: true, notifPrivate: true, notifGroup: true, notifChannel: true, notifOfficial: true, notifPreview: true, sound: true, vibrate: false, readReceipts: true, lastSeen: true, powerSave: false, palette: 'ocean', bgImage: null, font: '' };
 }
 function getSettings(u) { return Object.assign(defaultSettings(), (u && u.settings) || {}); }
 const isAdminUser = u => !!u && u.id === ADMIN_ID;

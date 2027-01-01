@@ -266,7 +266,7 @@ class World:
             c = shape_chat({'id': cid, 'type': typ, 'title': title, 'about': about, 'members': [ADMIN_ID, OFFICIAL_ID], 'owner': ADMIN_ID, 'created': t})
             self.chats[cid] = c
             self.dirty.add(('chat', cid))
-        self.kv['site'] = {'adminPhraseHash': sha256_hex('phrase:دنیا دیگر جای زندگی نیست؛'), 'welcome': SITE_DEFAULTS['welcome'], 'earnCap': 4, 'aiPerMin': 3, 'aiPerDay': 90}
+        self.kv['site'] = {'adminPhraseHash': sha256_hex('phrase:دنیا دیگر جای زندگی نیست؛'), 'welcome': SITE_DEFAULTS['welcome'], 'earnCap': 4, 'aiPerMin': 3, 'aiPerDay': 90, 'premiumPrice': SITE_DEFAULTS['premiumPrice']}
         self.dirty.add(('kv', 'site'))
         self.dirty.add(('kv', 'seeded'))
         self.kv['seeded'] = 1

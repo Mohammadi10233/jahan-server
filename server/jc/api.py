@@ -20,8 +20,8 @@ from .rules import can_view, is_banned_user, is_official
 from .state import devices_for, history_page, state_delta, state_full, user_view
 from .store import make_store
 from .sync import Sync
-from .util import (ADMIN_ID, AI_ID, DAY, EMBLEM_PRICES, FREE_EMBLEMS, OFFICIAL_ID, SLOT_PRICES, UN_CHANNEL, UN_GROUP, clean_data_url, digits,
-                   now, pbkdf2, phrase_hash, rand, sha256_hex, token_new, v_name, v_text)
+from .util import (ADMIN_ID, AI_ID, DAY, EMBLEM_PRICES, FREE_EMBLEMS, OFFICIAL_ID, PREMIUM_DAYS, SITE_DEFAULTS, SLOT_PRICES, UN_CHANNEL, UN_GROUP, clean_data_url, digits,
+                   is_premium, now, pbkdf2, phrase_hash, rand, sha256_hex, token_new, v_name, v_text)
 from .world import World, shape_user
 
 log = logging.getLogger('jc.api')
@@ -633,6 +633,15 @@ async def buy(request: Request):
                 actions.notify(world, c.uid, 'wallet', f'💠 **نماد خریداری شد** و کنار نام شما نمایش داده می‌شود.\n− {price:,} تومان', force=True)
         u['emblem'] = eid
         world.touch('user', c.uid)
+    elif kind == 'premium':
+        # خرید پریمیوم با کیف پول: قیمت فقط از تنظیمات سایت (سمت سرور)؛ مدیر سایت رایگان
+        price = 0 if c.admin else int(world.site.get('premiumPrice', SITE_DEFAULTS['premiumPrice']))
+        if price and not actions.debit(world, c.uid, price, 'premium', f'خرید پریمیوم {PREMIUM_DAYS} روزه'):
+            return fail(400, 'موجودی کافی نیست')
+        base = max(now(), int(u.get('premiumUntil') or 0))
+        u['premiumUntil'] = base + PREMIUM_DAYS * DAY
+        world.touch('user', c.uid)
+        actions.notify(world, c.uid, 'wallet', f"💎 **پریمیوم فعال شد** (تا {PREMIUM_DAYS} روز دیگر{'؛ روی مدت قبلی اضافه شد' if base > now() else ''}).\nمزیت‌ها: نشان پریمیوم کنار نام، سقف پیام دستیار دو برابر، 2 تومان به‌ازای هر پیام گروه، یک گروه و یک کانال اضافه." + (f"\n− {price:,} تومان" if price else ''), force=True)
     else:
         return fail(400, 'نوع خرید نامعتبر است')
     return ok(ok=True, user=user_view(world, c.uid, c.uid, c.admin), version=world.ver)
@@ -761,6 +770,34 @@ async def admin_deposit(request: Request):
     if not ok_:
         return fail(400, msg)
     return ok(ok=True, message=msg, user=user_view(world, c.uid, str(b.get('id')), True), version=world.ver)
+
+
+@app.post('/api/admin/premium')
+async def admin_premium(request: Request):
+    world: World = request.app.state.world
+    c = admin_ctx(request)
+    b = await json_body(request)
+    try:
+        days = int(b.get('days'))
+    except Exception:
+        return fail(400, 'تعداد روز نامعتبر است')
+    ok_, msg = actions.admin_set_premium(world, c.uid, str(b.get('id') or ''), days)
+    if not ok_:
+        return fail(400, msg)
+    return ok(ok=True, message=msg, user=user_view(world, c.uid, str(b.get('id')), True), version=world.ver)
+
+
+@app.get('/api/admin/ai-status')
+async def admin_ai_status(request: Request):
+    """وضعیت هوش مصنوعی برای پنل مدیر — فقط تعداد کلیدها و مدل؛ خود کلیدها هرگز بیرون نمی‌رود."""
+    world: World = request.app.state.world
+    admin_ctx(request)
+    brain = getattr(request.app.state, 'brain', None)
+    cfg = brain.cfg if brain else None
+    keys = list(cfg.ai_keys) if cfg else []
+    dead = len([k for k in keys if brain and k in brain.dead])
+    return ok(ok=True, provider='Agnes', model=(cfg.ai_model if cfg else ''), fallback=(cfg.ai_fallback_model if cfg else ''),
+              keys=len(keys), dead=dead, base=(cfg.ai_base_url if cfg else ''), calls=int(world.stats.get('ai_calls', 0)), fails=int(world.stats.get('ai_fail', 0)))
 
 
 @app.post('/api/admin/message')

@@ -9,8 +9,8 @@ from . import actions
 from .rules import (blocked_between, can_delete_msg, can_edit_msg, can_manage, can_pin, can_post, has_perm, is_ai, is_banned_in, is_banned_user,
                     is_official, is_protected_chat, is_system_chat, privacy_allows, role)
 from .state import chat_view, msg_view, read_at, user_view
-from .util import (ADMIN_ID, AI_ID, DAY, EMBLEM_PRICES, FREE_EMBLEMS, MINUTE, OFFICIAL_ID, SYSTEM_ID, UN_CHANNEL, UN_GROUP, clean_data_url, digits, file_name_safe,
-                   is_data_url, now, plain, rand, v_link, v_name, v_text)
+from .util import (ADMIN_ID, AI_ID, DAY, EMBLEM_PRICES, FONT_KEYS, FREE_EMBLEMS, MINUTE, OFFICIAL_ID, SYSTEM_ID, THEME_KEYS, UN_CHANNEL, UN_GROUP, clean_data_url, digits, file_name_safe,
+                   is_data_url, is_premium, now, plain, rand, v_link, v_name, v_text)
 from .world import shape_chat, shape_user
 
 CHAT_EDIT_KEYS = ('title', 'about', 'avatar', 'emblem', 'sign', 'link')
@@ -114,7 +114,7 @@ class Sync:
             return
         kind = 'groups' if typ == 'group' else 'channels'
         owned = sum(1 for x in world.chats.values() if x['type'] == typ and x.get('owner') == me)
-        if not self.admin and owned >= int((self.me_u.get('slots') or {}).get(kind) or 2):
+        if not self.admin and owned >= int((self.me_u.get('slots') or {}).get(kind) or 2) + (1 if is_premium(self.me_u) else 0):
             self.reject('chat', c.get('id'), 'سقف ساخت گفتگو پر شده است', drop=True)
             return
         cid = 'c' + rand(10)
@@ -631,7 +631,7 @@ class Sync:
     def _edit_self(self, old: dict, u: dict) -> str | None:
         world = self.world
         for k, v in u.items():
-            if k in ('id', 'num', 'online', 'lastSeen', 'devicesSeen', 'deleted', 'created', 'isAI', 'isOfficial', 'pass', 'auth', 'aiStamps', 'devices', 'sessions', 'allow'):
+            if k in ('id', 'num', 'online', 'lastSeen', 'devicesSeen', 'deleted', 'created', 'isAI', 'isOfficial', 'pass', 'auth', 'aiStamps', 'devices', 'sessions', 'allow', 'premiumUntil'):
                 continue
             if same(old.get(k), v):
                 continue
@@ -676,7 +676,7 @@ class Sync:
     def _settings(self, v) -> dict | None:
         if not isinstance(v, dict):
             return None
-        base = {'theme': ('light', 'dark', 'auto'), 'bg': ('dots', 'grid', 'waves', 'plain'), 'fontSize': ('small', 'medium', 'large'), 'palette': ('ocean', 'violet', 'forest', 'sunset', 'rose', 'gold', 'ink')}
+        base = {'theme': THEME_KEYS, 'bg': ('dots', 'grid', 'waves', 'plain'), 'fontSize': ('small', 'medium', 'large'), 'palette': ('ocean', 'violet', 'forest', 'sunset', 'rose', 'gold', 'ink'), 'font': FONT_KEYS}
         bools = ('anim', 'notifPrivate', 'notifGroup', 'notifChannel', 'notifOfficial', 'notifPreview', 'sound', 'vibrate', 'readReceipts', 'lastSeen', 'powerSave')
         out = {}
         for k, val in v.items():
